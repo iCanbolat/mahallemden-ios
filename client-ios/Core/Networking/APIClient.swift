@@ -1,11 +1,16 @@
 import Foundation
 
+enum InternalRequestHeader {
+    static let requiresAuth = "X-Mahallemden-Requires-Auth"
+}
+
 protocol NetworkTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
 
 protocol NetworkMiddleware: Sendable {
     func prepare(_ request: URLRequest) async throws -> URLRequest
+    func recover(from error: Error, for request: URLRequest) async throws -> URLRequest?
     func didReceive(data: Data, response: HTTPURLResponse, for request: URLRequest) async
     func didFail(with error: Error, for request: URLRequest) async
 }
@@ -13,6 +18,10 @@ protocol NetworkMiddleware: Sendable {
 extension NetworkMiddleware {
     func prepare(_ request: URLRequest) async throws -> URLRequest {
         request
+    }
+
+    func recover(from error: Error, for request: URLRequest) async throws -> URLRequest? {
+        nil
     }
 
     func didReceive(data: Data, response: HTTPURLResponse, for request: URLRequest) async {}
@@ -42,20 +51,42 @@ struct APIClient: Sendable {
             urlRequest = try await middleware.prepare(urlRequest)
         }
 
+        let transportRequest = sanitizeInternalHeaders(in: urlRequest)
+
         do {
-            let (data, response) = try await transport.send(urlRequest)
+            let (data, response) = try await transport.send(transportRequest)
             try request.validate(response: response, data: data)
 
             for middleware in middlewares {
-                await middleware.didReceive(data: data, response: response, for: urlRequest)
+                await middleware.didReceive(data: data, response: response, for: transportRequest)
             }
 
             return try decode(Request.Response.self, from: data, using: request.decoder)
-        } catch {
-            for middleware in middlewares {
-                await middleware.didFail(with: error, for: urlRequest)
+        } catch let originalError {
+            do {
+                if let recoveredRequest = try await recoverRequest(from: originalError, for: transportRequest) {
+                    let sanitizedRecoveredRequest = sanitizeInternalHeaders(in: recoveredRequest)
+                    let (data, response) = try await transport.send(sanitizedRecoveredRequest)
+                    try request.validate(response: response, data: data)
+
+                    for middleware in middlewares {
+                        await middleware.didReceive(data: data, response: response, for: sanitizedRecoveredRequest)
+                    }
+
+                    return try decode(Request.Response.self, from: data, using: request.decoder)
+                }
+            } catch let retryError {
+                for middleware in middlewares {
+                    await middleware.didFail(with: retryError, for: transportRequest)
+                }
+                throw retryError
             }
-            throw error
+
+            for middleware in middlewares {
+                await middleware.didFail(with: originalError, for: transportRequest)
+            }
+
+            throw originalError
         }
     }
 
@@ -85,6 +116,9 @@ struct APIClient: Sendable {
         }
         if endpoint.body != nil && headers["Content-Type"] == nil {
             headers["Content-Type"] = "application/json"
+        }
+        if endpoint.requiresAuth {
+            headers[InternalRequestHeader.requiresAuth] = "1"
         }
 
         for (key, value) in headers {
@@ -118,5 +152,21 @@ struct APIClient: Sendable {
         } catch {
             throw NetworkError.decoding(error)
         }
+    }
+
+    private func recoverRequest(from error: Error, for request: URLRequest) async throws -> URLRequest? {
+        for middleware in middlewares {
+            if let recoveredRequest = try await middleware.recover(from: error, for: request) {
+                return recoveredRequest
+            }
+        }
+
+        return nil
+    }
+
+    private func sanitizeInternalHeaders(in request: URLRequest) -> URLRequest {
+        var request = request
+        request.setValue(nil, forHTTPHeaderField: InternalRequestHeader.requiresAuth)
+        return request
     }
 }

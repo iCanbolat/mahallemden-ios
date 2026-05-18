@@ -19,14 +19,21 @@ final class RootCoordinator {
     var route: AppRoute = .splash
 
     let container: AppContainer
+    @ObservationIgnored private var authSessionInvalidatedObserver: NSObjectProtocol?
 
     private enum Keys {
-        static let onboardingSeen    = "mahallemden.onboardingSeen"
-        static let debugAuthVerified = "mahallemden.debug.authVerified"
+        static let onboardingSeen = "mahallemden.onboardingSeen"
     }
 
     init(container: AppContainer = AppContainer()) {
         self.container = container
+        observeAuthSessionInvalidation()
+    }
+
+    deinit {
+        if let authSessionInvalidatedObserver {
+            NotificationCenter.default.removeObserver(authSessionInvalidatedObserver)
+        }
     }
 
     // MARK: Bootstrap
@@ -34,19 +41,10 @@ final class RootCoordinator {
     // remote config fetch, etc.). Replace body with real AuthManager call in Batch 04.
     @MainActor
     func bootstrap() async {
-        // Simulate bootstrap latency — remove once real async work is in place.
-        try? await Task.sleep(for: .milliseconds(900))
+        try? await Task.sleep(for: .milliseconds(650))
 
         let onboardingSeen = UserDefaults.standard.bool(forKey: Keys.onboardingSeen)
-
-        // Batch 04: replace with AuthManager.shared.restoreSession()
-        let isAuthenticated: Bool = {
-            #if DEBUG
-            return UserDefaults.standard.bool(forKey: Keys.debugAuthVerified)
-            #else
-            return false
-            #endif
-        }()
+        let isAuthenticated = await container.authManager.restoreSession()
 
         withAnimation(.easeInOut(duration: 0.35)) {
             if isAuthenticated {
@@ -68,18 +66,20 @@ final class RootCoordinator {
 
     @MainActor
     func completeAuth() {
-        #if DEBUG
-        UserDefaults.standard.set(true, forKey: Keys.debugAuthVerified)
-        #endif
         withAnimation(.easeInOut(duration: 0.35)) { route = .main }
     }
 
     @MainActor
+    func loginForDevelopment() async throws {
+        try await container.authManager.login(phoneNumber: "+905550000000", otp: "1234")
+        completeAuth()
+    }
+
+    @MainActor
     func signOut() {
-        #if DEBUG
-        UserDefaults.standard.set(false, forKey: Keys.debugAuthVerified)
-        #endif
-        withAnimation(.easeInOut(duration: 0.35)) { route = .auth }
+        Task {
+            await container.authManager.logout()
+        }
     }
 
     // MARK: Debug helpers
@@ -87,9 +87,29 @@ final class RootCoordinator {
     @MainActor
     func resetToOnboarding() {
         UserDefaults.standard.set(false, forKey: Keys.onboardingSeen)
-        UserDefaults.standard.set(false, forKey: Keys.debugAuthVerified)
-        route = .splash
-        Task { await bootstrap() }
+        Task {
+            await container.authManager.resetForDebug()
+            await MainActor.run {
+                route = .splash
+            }
+            await bootstrap()
+        }
     }
     #endif
+
+    private func observeAuthSessionInvalidation() {
+        authSessionInvalidatedObserver = NotificationCenter.default.addObserver(
+            forName: .authSessionDidInvalidate,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else {
+                return
+            }
+
+            withAnimation(.easeInOut(duration: 0.25)) {
+                self.route = .auth
+            }
+        }
+    }
 }

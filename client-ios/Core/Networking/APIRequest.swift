@@ -1,6 +1,6 @@
 import Foundation
 
-protocol APIRequest: Sendable {
+protocol APIRequest {
     associatedtype Response: Decodable
 
     var endpoint: APIEndpoint { get }
@@ -18,4 +18,4 @@ extension APIRequest {
     }
 }
 
-struct EmptyResponse: Codable, Sendable {}
+struct EmptyResponse: Codable {}
