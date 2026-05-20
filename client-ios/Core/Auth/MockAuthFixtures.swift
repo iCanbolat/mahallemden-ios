@@ -3,6 +3,10 @@ import Foundation
 enum MockAuthFixtures {
     static var responses: [String: MockTransportResponse] {
         [
+            "\(HTTPMethod.post.rawValue) /v1/auth/otp/send": MockTransportResponse(
+                statusCode: 200,
+                body: Data("{}".utf8)
+            ),
             "\(HTTPMethod.post.rawValue) /v1/auth/login": MockTransportResponse(
                 statusCode: 200,
                 body: Data(loginSuccessJSON.utf8)

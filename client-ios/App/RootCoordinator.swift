@@ -69,6 +69,14 @@ final class RootCoordinator {
         withAnimation(.easeInOut(duration: 0.35)) { route = .main }
     }
 
+    /// Advances to the main app without establishing an auth session.
+    /// Used when the user explicitly chooses to browse as a guest.
+    @MainActor
+    func continueAsGuest() {
+        UserDefaults.standard.set(true, forKey: Keys.onboardingSeen)
+        withAnimation(.easeInOut(duration: 0.35)) { route = .main }
+    }
+
     @MainActor
     func loginForDevelopment() async throws {
         try await container.authManager.login(phoneNumber: "+905550000000", otp: "1234")

@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AB1C9D2E3F4A5B6C7D8E9001 /* MaskedTextFieldSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = AB1C9D2E3F4A5B6C7D8E9002 /* MaskedTextFieldSwiftUI */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		51A337DA2FB6688E00FEC55C /* client-ios.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "client-ios.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		51A337E82FB6688F00FEC55C /* client-ios/Configurations/Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "client-ios/Configurations/Debug.xcconfig"; sourceTree = "<group>"; };
@@ -26,6 +30,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB1C9D2E3F4A5B6C7D8E9001 /* MaskedTextFieldSwiftUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -79,6 +84,7 @@
 			);
 			name = "client-ios";
 			packageProductDependencies = (
+				AB1C9D2E3F4A5B6C7D8E9002 /* MaskedTextFieldSwiftUI */,
 			);
 			productName = "client-ios";
 			productReference = 51A337DA2FB6688E00FEC55C /* client-ios.app */;
@@ -112,6 +118,9 @@
 			productRefGroup = 51A337DB2FB6688E00FEC55C /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (
+				AB1C9D2E3F4A5B6C7D8E9003 /* XCRemoteSwiftPackageReference "MaskedTextFieldSwiftUI" */,
+			);
 			targets = (
 				51A337D92FB6688E00FEC55C /* client-ios */,
 			);
@@ -137,6 +146,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AB1C9D2E3F4A5B6C7D8E9003 /* XCRemoteSwiftPackageReference "MaskedTextFieldSwiftUI" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/azeribatman/MaskedTextFieldSwiftUI";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AB1C9D2E3F4A5B6C7D8E9002 /* MaskedTextFieldSwiftUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB1C9D2E3F4A5B6C7D8E9003 /* XCRemoteSwiftPackageReference "MaskedTextFieldSwiftUI" */;
+			productName = MaskedTextFieldSwiftUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		51A337E32FB6688F00FEC55C /* Debug */ = {

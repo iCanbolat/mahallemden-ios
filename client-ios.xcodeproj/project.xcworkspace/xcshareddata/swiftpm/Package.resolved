@@ -1,0 +1,15 @@
+{
+  "originHash" : "c55e0b6bd1b9d7be92d5ca59caae36ac8f80642084fd645d3cd6087d0e698687",
+  "pins" : [
+    {
+      "identity" : "maskedtextfieldswiftui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/azeribatman/MaskedTextFieldSwiftUI",
+      "state" : {
+        "branch" : "main",
+        "revision" : "6a64abc742db9bcf1fcea5f5e89a7468c997bdbc"
+      }
+    }
+  ],
+  "version" : 3
+}

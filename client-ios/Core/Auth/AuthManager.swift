@@ -55,6 +55,11 @@ final class AuthManager {
         try persist(session)
     }
 
+    func sendOTP(phoneNumber: String) async throws {
+        let payload = try JSONEncoder().encode(OTPSendPayload(phoneNumber: phoneNumber))
+        _ = try await apiClient.send(OTPSendRequest(body: payload)) as EmptyResponse
+    }
+
     func logout() async {
         do {
             _ = try await apiClient.send(LogoutRequest()) as EmptyResponse
@@ -151,6 +156,24 @@ private struct AuthSessionPayload: Decodable {
             refreshToken: resolvedRefreshToken,
             accessTokenExpiresAt: expiresAt,
             userId: userId
+        )
+    }
+}
+
+private struct OTPSendPayload: Encodable {
+    let phoneNumber: String
+}
+
+private struct OTPSendRequest: APIRequest {
+    typealias Response = EmptyResponse
+    let endpoint: APIEndpoint
+
+    init(body: Data) {
+        endpoint = APIEndpoint(
+            path: "/v1/auth/otp/send",
+            method: .post,
+            body: body,
+            requiresAuth: false
         )
     }
 }

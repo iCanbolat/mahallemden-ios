@@ -14,18 +14,13 @@ struct SplashView: View {
         ZStack {
             AppColors.background.ignoresSafeArea()
 
-            VStack(spacing: AppSpacing.md) {
+            VStack(spacing: 0) {
                 Image("BrandLogo")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 160, height: 148)
+                    .frame(width: 220, height: 220)
                     .opacity(logoOpacity)
                     .scaleEffect(logoScale)
-
-                Text("Mahallemden")
-                    .font(AppTypography.headlineMD)
-                    .foregroundStyle(AppColors.primary)
-                    .opacity(logoOpacity)
             }
         }
         .task {
